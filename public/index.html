@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0f766e">
+<title>רשימת קניות</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#f5f7f6; --card:#fff; --ink:#15201d; --muted:#6b7a75; --line:#e3e9e6;
+  --brand:#0f766e; --brand-2:#14b8a6; --brand-soft:#ccfbf1; --danger:#dc2626;
+  --radius:16px; --shadow:0 1px 2px rgba(0,0,0,.05),0 4px 14px rgba(15,118,110,.07);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c1312; --card:#16201e; --ink:#e8f0ee; --muted:#8fa39d; --line:#24322f;
+  --brand:#2dd4bf; --brand-2:#5eead4; --brand-soft:#123d38; --shadow:none;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;display:flex;flex-direction:column;overscroll-behavior-y:contain}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 14px) 18px 10px;display:flex;align-items:center;gap:10px}
+header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px;flex:1}
+header h1 small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:2px;min-height:1em}
+.icon-btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:var(--shadow);color:var(--brand)}
+.icon-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#status{margin:0 18px 8px;padding:8px 12px;border-radius:10px;background:#fef3c7;color:#78350f;font-size:14px}
+main{flex:1;overflow-y:auto;padding:4px 14px 20px}
+ul{list-style:none;margin:0;padding:0}
+#active{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+#active:empty{display:none}
+.item{display:flex;align-items:center;gap:4px;min-height:58px;border-bottom:1px solid var(--line);transition:background .25s,opacity .25s,transform .25s}
+.item:last-child{border-bottom:0}
+.item.enter{opacity:0;transform:translateY(6px)}
+.item.flash{animation:flash 1s}
+@keyframes flash{0%,40%{background:var(--brand-soft)}100%{background:transparent}}
+.check{flex:none;width:56px;height:58px;display:grid;place-items:center}
+.check svg{width:26px;height:26px;border-radius:50%;border:2px solid var(--brand);padding:3px;fill:none;stroke:transparent;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:all .15s}
+.check:active svg{transform:scale(.88)}
+.body{flex:1;min-width:0;padding:10px 0 10px 16px;cursor:pointer}
+.name{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.note{font-size:14px;color:var(--muted);margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.item.done .check svg{background:var(--brand);stroke:#fff}
+.item.done .name{text-decoration:line-through;color:var(--muted);font-weight:500}
+#empty{text-align:center;color:var(--muted);padding:44px 20px 24px}
+#empty .big{font-size:48px;margin-bottom:6px}
+#loading{text-align:center;color:var(--muted);padding:40px}
+#doneSection{margin-top:18px}
+.done-head{display:flex;align-items:center;gap:8px;padding:4px 4px 8px}
+#doneToggle{flex:1;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--muted);font-size:15px;padding:8px 2px;text-align:start}
+#doneToggle .chev{transition:transform .2s;display:inline-block}
+#doneSection.open #doneToggle .chev{transform:rotate(90deg)}
+input::-webkit-calendar-picker-indicator{display:none!important}
+.badge{background:var(--line);color:var(--muted);border-radius:99px;padding:1px 9px;font-size:13px}
+#clearDone{font-size:14px;color:var(--danger);padding:8px 10px;border-radius:10px}
+#done{background:var(--card);border-radius:var(--radius);opacity:.85}
+footer{position:sticky;bottom:0;background:var(--bg);padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);border-top:1px solid var(--line)}
+#addForm{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
+#addForm input{width:100%;font:inherit;font-size:17px;padding:13px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);outline:none}
+#addForm input:focus{border-color:var(--brand)}
+#newNote{grid-column:1 / -1;display:none;font-size:15px!important;padding:10px 16px!important}
+#addForm.with-note #newNote{display:block}
+#noteToggle{width:46px;height:48px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+#addForm.with-note #noteToggle{color:var(--brand);border-color:var(--brand)}
+#noteToggle svg,#addBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#addBtn{width:52px;height:48px;border-radius:14px;background:var(--brand);color:#fff;display:grid;place-items:center}
+@media (prefers-color-scheme:dark){#addBtn{color:#042f2e}}
+#addBtn:active{transform:scale(.95)}
+#toast{position:fixed;inset-inline:12px;bottom:calc(env(safe-area-inset-bottom) + 96px);z-index:20;background:#1f2b28;color:#fff;border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:12px;font-size:15px;transform:translateY(20px);opacity:0;pointer-events:none;transition:all .2s}
+#toast.show{transform:none;opacity:1;pointer-events:auto}
+#toastMsg{flex:1}
+#toastUndo{color:#5eead4;font-weight:700;padding:4px 6px}
+#sheet{position:fixed;inset:0;z-index:30}
+#sheetBackdrop{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;transition:opacity .2s}
+#editForm{position:absolute;inset-inline:0;bottom:0;background:var(--card);border-radius:22px 22px 0 0;padding:10px 18px calc(env(safe-area-inset-bottom) + 18px);transform:translateY(100%);transition:transform .22s ease-out;display:flex;flex-direction:column;gap:12px}
+#sheet.show #sheetBackdrop{opacity:1}
+#sheet.show #editForm{transform:none}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 4px}
+#editForm label{font-size:13px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+#editForm input,#editForm textarea{font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);outline:none;resize:none}
+#editForm input:focus,#editForm textarea:focus{border-color:var(--brand)}
+.row{display:flex;gap:10px}
+.btn{flex:1;padding:14px;border-radius:14px;font-weight:700;font-size:16px}
+.btn.primary{background:var(--brand);color:#fff}
+@media (prefers-color-scheme:dark){.btn.primary{color:#042f2e}}
+.btn.ghost{flex:0 0 auto;color:var(--danger);background:transparent;padding:14px 16px}
+</style>
+</head>
+<body>
+<header>
+  <h1>רשימת קניות 🛒<small id="count"></small></h1>
+  <button id="installBtn" class="icon-btn" hidden aria-label="הוספה למסך הבית" title="הוספה למסך הבית"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
+  <button id="shareBtn" class="icon-btn" aria-label="שיתוף הרשימה" title="שיתוף הרשימה"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+</header>
+<div id="status" hidden></div>
+<main>
+  <div id="loading">טוען…</div>
+  <ul id="active"></ul>
+  <div id="empty" hidden><div class="big">🧺</div>הרשימה ריקה.<br>מה צריך לקנות?</div>
+  <section id="doneSection" hidden>
+    <div class="done-head">
+      <button id="doneToggle" type="button"><span class="chev">‹</span> נקנו <span class="badge" id="doneCount">0</span></button>
+      <button id="clearDone" type="button">ניקוי</button>
+    </div>
+    <ul id="done"></ul>
+  </section>
+</main>
+<footer>
+  <form id="addForm" autocomplete="off">
+    <input id="newName" list="suggest" placeholder="להוסיף פריט…" enterkeyhint="done" aria-label="שם הפריט">
+    <button id="noteToggle" type="button" aria-label="הוספת הערה" title="הערה"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>
+    <button id="addBtn" type="submit" aria-label="הוספה"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <input id="newNote" placeholder="הערה (למשל: 3%, 2 יחידות, המותג הכחול)" enterkeyhint="done" aria-label="הערה">
+  </form>
+  <datalist id="suggest"></datalist>
+</footer>
+<div id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" type="button">ביטול</button></div>
+<div id="sheet" hidden>
+  <div id="sheetBackdrop"></div>
+  <form id="editForm">
+    <div class="grab"></div>
+    <label>פריט<input id="editName" enterkeyhint="next"></label>
+    <label>הערה<textarea id="editNote" rows="3" placeholder="כמות, מותג, איפה למצוא…"></textarea></label>
+    <div class="row">
+      <button type="button" id="editDelete" class="btn ghost">מחיקה</button>
+      <button type="submit" class="btn primary">שמירה</button>
+    </div>
+  </form>
+</div>
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

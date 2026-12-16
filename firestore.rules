@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Only someone who knows the secret list id (in the shared link) can read/write that list.
+    match /lists/{listId}/items/{itemId} {
+      function validList() { return listId.size() >= 16 && listId.size() <= 64; }
+      allow read, delete: if validList();
+      allow create, update: if validList()
+        && request.resource.data.name is string && request.resource.data.name.size() <= 200
+        && request.resource.data.get('note', '') is string && request.resource.data.get('note', '').size() <= 1000;
+    }
+  }
+}
