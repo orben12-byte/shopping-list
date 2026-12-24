@@ -16,8 +16,9 @@
 }
 @media (prefers-color-scheme:dark){:root{
   --bg:#0c1312; --card:#16201e; --ink:#e8f0ee; --muted:#8fa39d; --line:#24322f;
-  --brand:#2dd4bf; --brand-2:#5eead4; --brand-soft:#123d38; --shadow:none;
+  --brand:#2dd4bf; --brand-2:#5eead4; --brand-soft:#123d38; --danger:#f87171; --shadow:none;
 }}
+[hidden]{display:none!important}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew",Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:17px;display:flex;flex-direction:column;overscroll-behavior-y:contain}
@@ -27,6 +28,11 @@ header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.3px;flex:1}
 header h1 small{display:block;font-size:13px;font-weight:500;color:var(--muted);margin-top:2px;min-height:1em}
 .icon-btn{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:var(--shadow);color:var(--brand)}
 .icon-btn svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tabs{display:flex;gap:4px;margin:0 14px 10px;padding:4px;border-radius:14px;background:var(--line)}
+#tabs button{flex:1;min-height:42px;border-radius:11px;font-weight:700;font-size:16px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:8px}
+#tabs button[aria-selected=true]{background:var(--card);color:var(--brand);box-shadow:var(--shadow)}
+#tabs button[aria-selected=true] .badge{background:var(--brand-soft);color:var(--brand)}
+.welcome #tabs,.welcome footer,.welcome #shareBtn{display:none}
 #status{margin:0 18px 8px;padding:8px 12px;border-radius:10px;background:#fef3c7;color:#78350f;font-size:14px}
 main{flex:1;overflow-y:auto;padding:4px 14px 20px}
 ul{list-style:none;margin:0;padding:0}
@@ -43,11 +49,26 @@ ul{list-style:none;margin:0;padding:0}
 .body{flex:1;min-width:0;padding:10px 0 10px 16px;cursor:pointer}
 .name{font-size:18px;font-weight:600;overflow-wrap:anywhere}
 .note{font-size:14px;color:var(--muted);margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;color:var(--muted);margin-top:3px}
+.due{font-weight:700;color:var(--brand)}
+.item.late .due,.item.late .name{color:var(--danger)}
+.item.late .check svg{border-color:var(--danger)}
+.item.done .due{color:var(--muted)}
 .item.done .check svg{background:var(--brand);stroke:#fff}
 .item.done .name{text-decoration:line-through;color:var(--muted);font-weight:500}
 #empty{text-align:center;color:var(--muted);padding:44px 20px 24px}
 #empty .big{font-size:48px;margin-bottom:6px}
 #loading{text-align:center;color:var(--muted);padding:40px}
+#joinHint{display:block;margin:0 auto;padding:12px 16px;color:var(--brand);font-weight:700;font-size:15px}
+#join{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-top:8px}
+#join h2{margin:0 0 6px;font-size:19px}
+#join p{margin:0 0 12px;color:var(--muted);font-size:15px;line-height:1.5}
+#join input{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);outline:none;margin-bottom:10px}
+#join input:focus{border-color:var(--brand)}
+#join .btn{width:100%}
+#joinError{color:var(--danger)!important}
+#newList{display:none;color:var(--brand);margin-top:6px}
+.welcome #newList{display:block}
 #doneSection{margin-top:18px}
 .done-head{display:flex;align-items:center;gap:8px;padding:4px 4px 8px}
 #doneToggle{flex:1;display:flex;align-items:center;gap:8px;font-weight:700;color:var(--muted);font-size:15px;padding:8px 2px;text-align:start}
@@ -61,11 +82,16 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:10px 12px calc(env(
 #addForm{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}
 #addForm input{width:100%;font:inherit;font-size:17px;padding:13px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);outline:none}
 #addForm input:focus{border-color:var(--brand)}
-#newNote{grid-column:1 / -1;display:none;font-size:15px!important;padding:10px 16px!important}
-#addForm.with-note #newNote{display:block}
-#noteToggle{width:46px;height:48px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;color:var(--muted)}
-#addForm.with-note #noteToggle{color:var(--brand);border-color:var(--brand)}
-#noteToggle svg,#addBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.extra{grid-column:1 / -1;display:none!important;align-items:center;gap:10px;font-size:15px;color:var(--muted);white-space:nowrap}
+#addForm .extra input,#addForm input.extra{font-size:15px;padding:10px 16px;min-height:44px}
+[data-tab=shop] .with-extra #newNote,[data-tab=tasks] .with-extra #newDueRow{display:flex!important}
+[data-tab=shop] .task-only,[data-tab=tasks] .shop-only{display:none!important}
+#myNameRow{grid-column:1 / -1;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted);white-space:nowrap}
+#addForm #myName{font-size:15px;padding:9px 14px}
+#myNameShow{grid-column:1 / -1;justify-self:start;font-size:13px;color:var(--muted);padding:4px 6px;min-height:28px}
+#extraToggle{width:46px;height:48px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);display:grid;place-items:center;color:var(--muted)}
+#addForm.with-extra #extraToggle{color:var(--brand);border-color:var(--brand)}
+#extraToggle svg,#addBtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 #addBtn{width:52px;height:48px;border-radius:14px;background:var(--brand);color:#fff;display:grid;place-items:center}
 @media (prefers-color-scheme:dark){#addBtn{color:#042f2e}}
 #addBtn:active{transform:scale(.95)}
@@ -91,18 +117,36 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:10px 12px calc(env(
 </head>
 <body>
 <header>
-  <h1>רשימת קניות 🛒<small id="count"></small></h1>
+  <h1><span id="title">רשימת קניות 🛒</span><small id="count"></small></h1>
   <button id="installBtn" class="icon-btn" hidden aria-label="הוספה למסך הבית" title="הוספה למסך הבית"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg></button>
   <button id="shareBtn" class="icon-btn" aria-label="שיתוף הרשימה" title="שיתוף הרשימה"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
 </header>
+<div id="tabs" role="tablist">
+  <button id="tab-shop" type="button" role="tab" aria-selected="true">קניות <span class="badge" hidden></span></button>
+  <button id="tab-tasks" type="button" role="tab" aria-selected="false">משימות <span class="badge" hidden></span></button>
+</div>
 <div id="status" hidden></div>
 <main>
   <div id="loading">טוען…</div>
   <ul id="active"></ul>
-  <div id="empty" hidden><div class="big">🧺</div>הרשימה ריקה.<br>מה צריך לקנות?</div>
+  <div id="empty" hidden>
+    <div id="emptyShop"><div class="big">🧺</div>הרשימה ריקה.<br>מה צריך לקנות?</div>
+    <div id="emptyTasks" hidden><div class="big">🗓️</div>אין משימות פתוחות.<br>מה צריך לעשות השבוע?</div>
+  </div>
+  <button id="joinHint" type="button" hidden>זו לא הרשימה המשותפת שלכם?</button>
+  <section id="join" hidden>
+    <h2>פתיחת הרשימה המשותפת</h2>
+    <p>מדביקים כאן את הקישור לרשימה, והטלפון יזכור אותה מעכשיו.</p>
+    <form id="joinForm" autocomplete="off">
+      <input id="joinLink" dir="ltr" placeholder="https://…" aria-label="קישור לרשימה המשותפת">
+      <p id="joinError" hidden>זה לא נראה כמו קישור לרשימה. כדאי להעתיק שוב את הקישור המלא.</p>
+      <button type="submit" class="btn primary">פתיחת הרשימה</button>
+    </form>
+    <button id="newList" type="button" class="btn">אין לי קישור, להתחיל רשימה חדשה</button>
+  </section>
   <section id="doneSection" hidden>
     <div class="done-head">
-      <button id="doneToggle" type="button"><span class="chev">‹</span> נקנו <span class="badge" id="doneCount">0</span></button>
+      <button id="doneToggle" type="button"><span class="chev">‹</span> <span id="doneLabel">נקנו</span> <span class="badge" id="doneCount">0</span></button>
       <button id="clearDone" type="button">ניקוי</button>
     </div>
     <ul id="done"></ul>
@@ -111,9 +155,12 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:10px 12px calc(env(
 <footer>
   <form id="addForm" autocomplete="off">
     <input id="newName" list="suggest" placeholder="להוסיף פריט…" enterkeyhint="done" aria-label="שם הפריט">
-    <button id="noteToggle" type="button" aria-label="הוספת הערה" title="הערה"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg></button>
+    <button id="extraToggle" type="button"><svg class="shop-only" viewBox="0 0 24 24" role="img" aria-label="הוספת הערה"><path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4"/></svg><svg class="task-only" viewBox="0 0 24 24" role="img" aria-label="הוספת תאריך יעד"><path d="M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4"/></svg></button>
     <button id="addBtn" type="submit" aria-label="הוספה"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-    <input id="newNote" placeholder="הערה (למשל: 3%, 2 יחידות, המותג הכחול)" enterkeyhint="done" aria-label="הערה">
+    <input id="newNote" class="extra" placeholder="הערה (למשל: 3%, 2 יחידות, המותג הכחול)" enterkeyhint="done" aria-label="הערה">
+    <label id="newDueRow" class="extra">עד מתי?<input id="newDue" type="date"></label>
+    <label id="myNameRow" class="task-only">השם שלך<input id="myName" maxlength="30" placeholder="כדי שיראו מי הוסיף" autocomplete="given-name"></label>
+    <button id="myNameShow" class="task-only" type="button" hidden>נוסף בשם <b></b> · שינוי</button>
   </form>
   <datalist id="suggest"></datalist>
 </footer>
@@ -122,8 +169,9 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:10px 12px calc(env(
   <div id="sheetBackdrop"></div>
   <form id="editForm">
     <div class="grab"></div>
-    <label>פריט<input id="editName" enterkeyhint="next"></label>
+    <label><span id="editNameLabel">פריט</span><input id="editName" enterkeyhint="next"></label>
     <label>הערה<textarea id="editNote" rows="3" placeholder="כמות, מותג, איפה למצוא…"></textarea></label>
+    <label id="editDueRow" hidden>תאריך יעד<input id="editDue" type="date"></label>
     <div class="row">
       <button type="button" id="editDelete" class="btn ghost">מחיקה</button>
       <button type="submit" class="btn primary">שמירה</button>
@@ -131,6 +179,6 @@ footer{position:sticky;bottom:0;background:var(--bg);padding:10px 12px calc(env(
   </form>
 </div>
 <script src="config.js"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>
