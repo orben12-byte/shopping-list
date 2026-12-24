@@ -1,7 +1,7 @@
 import { initializeApp } from "firebase/app";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp
+  connectFirestoreEmulator, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction, serverTimestamp
 } from "firebase/firestore";
 import { firebaseConfig } from "./config.js";
 
@@ -84,6 +84,7 @@ else if (listId) {
         else v.items.set(ch.doc.id, { id: ch.doc.id, ...ch.doc.data({ serverTimestamps: "estimate" }) });
       });
       v.loaded = true;
+      if (v === views.tasks) { v.synced = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites; updateBrief(); }
       if (views.shop.loaded && views.tasks.loaded) { clearTimeout(loadTimer); status(navigator.onLine ? "" : OFFLINE); }
       render();
     }, (err) => { console.error(err); clearTimeout(loadTimer); status("שגיאה בחיבור לרשימה"); });
@@ -150,6 +151,49 @@ function clearDone(v) {
   const copies = done.map((i) => { const c = { ...i }; delete c.id; return [i.id, c]; });
   toast(v.texts.cleared(done.length), () => { const b2 = writeBatch(v.col.firestore); copies.forEach(([id, c]) => b2.set(doc(v.col, id), c)); b2.commit(); });
 }
+
+// ---------- tasks-only copy for the morning brief ----------
+// One document holding the open tasks, at a second secret address. The address is a one-way
+// hash of the list id, so every phone finds the same one, but it doesn't reveal the real list.
+// Nothing is copied until someone asks for the address; from then on every phone keeps it current.
+async function briefRef() {
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("brief:" + listId)));
+  const id = Array.from(h, (x) => x.toString(16).padStart(2, "0")).join("").slice(0, 40);
+  return doc(views.tasks.col.firestore, "lists", id, "items", "tasks");
+}
+function briefTasks() {
+  return [...views.tasks.items.values()].filter((i) => !i.done).sort(byDue).map((i) => ({ name: i.name, due: i.due || "", by: i.by || "" }));
+}
+// A transaction never queues offline, so a phone that was away can't overwrite the copy with old tasks later.
+async function writeBrief(create) {
+  const ref = await briefRef();
+  await runTransaction(ref.firestore, async (t) => {
+    const cur = await t.get(ref);
+    if (!cur.exists() && !create) return;
+    const tasks = briefTasks(), key = (l) => JSON.stringify((l || []).map((i) => [i.name, i.due, i.by]));
+    if (cur.exists() && key(cur.data().tasks) === key(tasks)) return;
+    t.set(ref, { name: "tasks", tasks, updatedAt: serverTimestamp() });
+  });
+  return ref;
+}
+let briefBusy = false, briefAgain = false;
+async function updateBrief() {
+  if (!views.tasks.synced) return;
+  if (briefBusy) { briefAgain = true; return; }
+  briefBusy = true;
+  try { await writeBrief(false); } catch (e) { console.warn("brief copy", e.code); }
+  briefBusy = false;
+  if (briefAgain) { briefAgain = false; updateBrief(); }
+}
+$("#briefBtn")?.addEventListener("click", async () => {
+  if (!views.tasks.synced) { toast("צריך חיבור לאינטרנט כדי ליצור את הכתובת"); return; }
+  let url;
+  try {
+    const ref = await writeBrief(true);
+    url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/${ref.path}?key=${firebaseConfig.apiKey}`;
+  } catch (e) { console.warn("brief copy", e.code); toast("לא הצלחתי ליצור את הכתובת, כדאי לנסות שוב"); return; }
+  try { await navigator.clipboard.writeText(url); toast("הכתובת לתדריך הועתקה"); } catch { prompt("העתיקו את הכתובת:", url); }
+});
 
 // ---------- render ----------
 function makeRow(v, it) {
